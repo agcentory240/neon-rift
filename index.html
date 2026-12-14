@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05060f" />
+<title>NEON RIFT — аркадный ран-энд-ган</title>
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305060f'/%3E%3Cpath d='M16 5l9 11-9 11-9-11z' fill='none' stroke='%236ef9ff' stroke-width='2'/%3E%3C/svg%3E" />
+<style>
+  /* Phaser сам создаёт canvas внутри #game */
+  #game canvas { width: 100% !important; height: 100% !important; display: block; }
+  #game { background: #05060f; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="game" aria-label="Игровое поле"></div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hud hidden" aria-hidden="true">
+    <div class="hud-row">
+      <div class="hud-left">
+        <div id="hearts" class="hearts"></div>
+      </div>
+      <div class="hud-center">
+        <div id="score" class="score">0</div>
+        <div class="score-label">SCORE</div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-mute" class="icon-btn" title="Звук (M)" aria-label="Звук">&#128266;</button>
+        <button id="btn-pause" class="icon-btn" title="Пауза (Esc)" aria-label="Пауза">&#10073;&#10073;</button>
+      </div>
+    </div>
+    <div class="gear" id="gear">
+      <div class="gear-item" id="gear-weapon">
+        <span class="gear-icon">&#9646;</span>
+        <span class="gear-name" id="gear-weapon-name">ПИСТОЛЕТ</span>
+        <span class="gear-ammo" id="gear-ammo">&#8734;</span>
+      </div>
+      <div class="gear-item" id="gear-grenade">
+        <span class="gear-icon">&#9673;</span>
+        <span class="gear-name">ГРАНАТЫ</span>
+        <b class="gear-count" id="gear-grenades">0</b>
+      </div>
+    </div>
+    <div id="boss-bar" class="boss-bar hidden">
+      <div class="boss-name">THE WARDEN</div>
+      <div class="boss-track"><div id="boss-fill" class="boss-fill"></div></div>
+    </div>
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- ================= TOUCH CONTROLS ================= -->
+  <div id="touch" class="touch hidden">
+    <div class="pad pad-left">
+      <button class="tbtn" data-act="left" aria-label="Влево">&#9664;</button>
+      <button class="tbtn" data-act="right" aria-label="Вправо">&#9654;</button>
+    </div>
+    <div class="pad pad-right">
+      <button class="tbtn tbtn-grenade off" data-act="grenade" id="tbtn-grenade" aria-label="Граната">
+        <span class="tbtn-glyph">&#9673;</span><span class="tbtn-count">0</span>
+      </button>
+      <button class="tbtn tbtn-fire" data-act="fire" aria-label="Огонь"><span class="tbtn-glyph">&#9679;</span></button>
+      <button class="tbtn tbtn-jump" data-act="jump" aria-label="Прыжок">&#9650;</button>
+    </div>
+  </div>
+
+  <!-- ================= TITLE ================= -->
+  <div id="overlay-title" class="overlay">
+    <div class="overlay-inner">
+      <div class="title-kicker">SECTOR 07 // ARCADIA</div>
+      <h1 class="title" data-text="NEON RIFT">NEON RIFT</h1>
+      <p class="tagline">Бешеный робот-заяц. Один сектор. Один Страж.</p>
+      <div class="controls">
+        <div class="ctrl"><span class="keys"><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd></span><span>бег</span></div>
+        <div class="ctrl"><span class="keys"><kbd>Space</kbd> / <kbd>W</kbd></span><span>прыжок ×2</span></div>
+        <div class="ctrl"><span class="keys"><kbd>J</kbd> / <kbd>Z</kbd> / <kbd>клик</kbd></span><span>огонь</span></div>
+        <div class="ctrl"><span class="keys"><kbd>Esc</kbd></span><span>пауза</span></div>
+      </div>
+      <button id="btn-start" class="start-btn">НАЧАТЬ <span class="blink">▸</span></button>
+      <div class="best">РЕКОРД <b id="best-title">0</b></div>
+      <div class="hint-mobile">тапни, чтобы начать · кнопки внизу</div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="overlay-pause" class="overlay hidden">
+    <div class="overlay-inner">
+      <h2 class="ov-title">ПАУЗА</h2>
+      <div class="ov-stats">
+        <div><span>СЧЁТ</span><b id="pause-score">0</b></div>
+      </div>
+      <button id="btn-resume" class="start-btn">ПРОДОЛЖИТЬ</button>
+      <button id="btn-restart" class="ghost-btn">НАЧАТЬ ЗАНОВО</button>
+    </div>
+  </div>
+
+  <!-- ================= DEATH ================= -->
+  <div id="overlay-dead" class="overlay hidden">
+    <div class="overlay-inner">
+      <h2 class="ov-title danger">СИГНАЛ ПОТЕРЯН</h2>
+      <p class="ov-sub">Сектор не пройден.</p>
+      <div class="ov-stats">
+        <div><span>СЧЁТ</span><b id="dead-score">0</b></div>
+        <div><span>ВРАГОВ</span><b id="dead-kills">0</b></div>
+        <div><span>ВРЕМЯ</span><b id="dead-time">0:00</b></div>
+      </div>
+      <button id="btn-retry" class="start-btn">С ЧЕКПОИНТА</button>
+      <div class="small-hint">Enter / тап</div>
+    </div>
+  </div>
+
+  <!-- ================= WIN ================= -->
+  <div id="overlay-win" class="overlay hidden">
+    <div class="overlay-inner">
+      <div class="title-kicker">SECTOR 07 // CLEARED</div>
+      <h2 class="ov-title win">СЕКТОР ЗАЧИЩЕН</h2>
+      <div class="ov-stats">
+        <div><span>СЧЁТ</span><b id="win-score">0</b></div>
+        <div><span>ВРАГОВ</span><b id="win-kills">0</b></div>
+        <div><span>ВРЕМЯ</span><b id="win-time">0:00</b></div>
+      </div>
+      <div class="best">РЕКОРД <b id="win-best">0</b></div>
+      <button id="btn-again" class="start-btn">ЕЩЁ РАЗ</button>
+      <div class="small-hint">Enter / тап</div>
+    </div>
+  </div>
+
+  <!-- поворот экрана для телефонов -->
+  <div id="rotate" class="rotate">
+    <div class="rotate-icon">&#128241;</div>
+    <div class="rotate-title">ПОВЕРНИ УСТРОЙСТВО</div>
+    <div class="rotate-sub">игра создана для горизонтального экрана</div>
+  </div>
+
+  <div id="flash" class="flash"></div>
+  <div id="vignette" class="vignette"></div>
+  <div id="scanlines" class="scanlines"></div>
+</div>
+<script src="vendor/phaser.min.js"></script>
+<script type="module" src="phaser/main.js"></script>
+</body>
+</html>

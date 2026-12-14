@@ -1,0 +1,9 @@
+{
+  "name": "neon-rift",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Neon Rift — arcade run-and-gun platformer",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  }
+}
