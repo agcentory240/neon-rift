@@ -783,6 +783,9 @@ function groundAt(x, fromY) {
     room++;
   }
 
+  // сплошной пол до конца уровня: арена и подход к ней
+  SOLIDS.push({ x, y: 620, w: 23400 - x, h: 280, kind: 'floor' });
+
   // арена на новом месте
   SOLIDS.push({ x: 22720, y: 470, w: 170, h: 18, kind: 'ledge', oneWay: true });
   SOLIDS.push({ x: 23220, y: 470, w: 170, h: 18, kind: 'ledge', oneWay: true });
