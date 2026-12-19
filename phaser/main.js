@@ -14,7 +14,6 @@ import {
   drawCheckpoint,
   drawOrb,
   drawEnemy,
-  drawBoss,
   drawBullets,
   drawPlayer,
   drawParticles,
@@ -58,7 +57,7 @@ class PlayScene extends Phaser.Scene {
     this.load.spritesheet('fire', asset('fire'), { frameWidth: 16, frameHeight: 24 });
     this.load.spritesheet('smoke', asset('smoke'), { frameWidth: 24, frameHeight: 24 });
     this.load.image('tile', asset('tile'));
-    this.load.spritesheet('boss', asset('boss'), { frameWidth: 176, frameHeight: 128 });
+    this.load.spritesheet('boss', asset('boss'), { frameWidth: 224, frameHeight: 148 });
     this.load.image('heart', asset('heart'));
     this.load.image('crate', asset('crate'));
   }
@@ -707,7 +706,6 @@ class PlayScene extends Phaser.Scene {
       if (b.flash > 0) this.bossSpr.setTintFill(0xffffff);
       else this.bossSpr.clearTint();
     }
-    if (game.boss) drawBoss(this.entityG, game.boss, game.player, t);
     drawBullets(this.entityG, game.bullets);
     drawGrenades(this.entityG, game.grenades, t);
     drawArenaBarrier(this.entityG, game, t);
