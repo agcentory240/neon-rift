@@ -33,6 +33,6 @@ for (let i = 0; i < 80; i++) {
   if (r.result?.value) break;
 }
 await sleep(300);
-const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true }, sessionId);
+const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sessionId);
 console.log(r.result?.value ?? JSON.stringify(r));
 ws.close(); chrome.kill('SIGKILL'); process.exit(0);

@@ -503,8 +503,15 @@ export class Boss {
     this.flash = Math.max(0, this.flash - dt);
 
     if (this.dead) {
+      // побеждённый босс падает на землю
       this.deathT = Math.max(0, this.deathT - dt);
-      this.y += dt * 6;
+      this.vy = (this.vy || 0) + 1900 * dt;
+      this.y += this.vy * dt;
+      const floorY = 620 - 52;
+      if (this.y >= floorY) {
+        this.y = floorY;
+        this.vy = 0;
+      }
       return;
     }
 

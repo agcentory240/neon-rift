@@ -58,7 +58,7 @@ class PlayScene extends Phaser.Scene {
     this.load.spritesheet('fire', asset('fire'), { frameWidth: 16, frameHeight: 24 });
     this.load.spritesheet('smoke', asset('smoke'), { frameWidth: 24, frameHeight: 24 });
     this.load.image('tile', asset('tile'));
-    this.load.spritesheet('boss', asset('boss'), { frameWidth: 128, frameHeight: 128 });
+    this.load.spritesheet('boss', asset('boss'), { frameWidth: 176, frameHeight: 128 });
     this.load.image('heart', asset('heart'));
     this.load.image('crate', asset('crate'));
   }
@@ -700,9 +700,10 @@ class PlayScene extends Phaser.Scene {
       const alive = !b.dead;
       this.bossSpr.setVisible(alive || b.deathT > 0);
       this.bossSpr.setPosition(Math.round(b.x), Math.round(b.y));
-      this.bossSpr.setFrame(b.phase === 3 ? 1 : 0);
+      const flap = Math.floor(t * 7) % 2;
+      this.bossSpr.setFrame((b.phase === 3 || b.dead ? 2 : 0) + flap);
       this.bossSpr.setRotation(Math.sin(t * 0.7) * 0.05);
-      this.bossSpr.setAlpha(b.dead ? Math.max(0, b.deathT / 1.9) : 1);
+      this.bossSpr.setAlpha(1);
       if (b.flash > 0) this.bossSpr.setTintFill(0xffffff);
       else this.bossSpr.clearTint();
     }

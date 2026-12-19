@@ -279,6 +279,12 @@ export class Game {
     if (this.boss) {
       if (this.boss.dead) {
         this.victoryTimer -= dt;
+        // плач и мяуканье падающего босса
+        this.deathMood -= dt;
+        if (this.deathMood <= 0 && this.boss.deathT > 0.15) {
+          this.deathMood = 0.55;
+          this.audio.sfx(Math.random() < 0.5 ? 'meow' : 'cry');
+        }
         this.bossFx -= dt;
         if (this.bossFx <= 0) {
           this.bossFx = 0.15;
@@ -612,6 +618,8 @@ export class Game {
 
   onBossKilled() {
     const boss = this.boss;
+    boss.vy = -120;
+    this.deathMood = 0;
     this.kills++;
     this.score += boss.score;
     this.hud.setBoss(0);

@@ -190,6 +190,15 @@ export class AudioEngine {
       case 'throw':
         this.noise({ dur: 0.18, vol: 0.05, f0: 700, f1: 2400, type: 'bandpass', q: 1.2 });
         break;
+      case 'meow':
+        this.tone({ type: 'triangle', f0: 700, f1: 1100, dur: 0.16, vol: 0.06, filter: { type: 'bandpass', f0: 1300, q: 3 } });
+        this.tone({ type: 'triangle', f0: 1050, f1: 420, dur: 0.42, vol: 0.08, when: 0.14, filter: { type: 'bandpass', f0: 900, q: 2 } });
+        break;
+      case 'cry':
+        this.tone({ type: 'sine', f0: 640, f1: 520, dur: 0.26, vol: 0.06 });
+        this.tone({ type: 'sine', f0: 520, f1: 350, dur: 0.5, vol: 0.07, when: 0.22 });
+        this.tone({ type: 'sine', f0: 400, f1: 300, dur: 0.4, vol: 0.05, when: 0.5 });
+        break;
       case 'laser':
         this.tone({ type: 'sawtooth', f0: 900, f1: 180, dur: 0.12, vol: 0.03, filter: { type: 'bandpass', f0: 1400, q: 3 } });
         break;
