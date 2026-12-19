@@ -106,6 +106,8 @@ class PlayScene extends Phaser.Scene {
     this.heroGlow.setVisible(false);
     this.bossSpr = null;
     this.itemSprites = new Map();
+    this._itemsRef = null;
+    this._lootRef = null;
 
     this.makeHeroAnims();
     this.useVector = params.get('vector') === '1' || !this.textures.exists('hero-pistol');
@@ -654,6 +656,15 @@ class PlayScene extends Phaser.Scene {
     drawHazards(this.entityG, game.world.hazards, t);
     for (const cp of game.checkpoints) drawCheckpoint(this.entityG, cp, t);
     for (const o of game.orbs) drawOrb(this.entityG, o, t);
+    // после reset/retry массивы предметов новые: старые спрайты убираем,
+    // иначе они остаются висеть на сцене
+    if (this._itemsRef !== game.pickups || this._lootRef !== game.lootBoxes) {
+      for (const spr of this.itemSprites.values()) spr.destroy();
+      this.itemSprites.clear();
+      this._itemsRef = game.pickups;
+      this._lootRef = game.lootBoxes;
+    }
+
     for (const pk of game.pickups) {
       let spr = this.itemSprites.get(pk);
       if (!spr && this.textures.exists('heart')) {
