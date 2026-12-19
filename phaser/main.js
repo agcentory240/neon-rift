@@ -55,32 +55,36 @@ let cutsceneActive = false;
 
 function playCutscene(onDone) {
   const root = document.getElementById('cutscene');
-  const heroB = document.getElementById('cut-hero-bubble');
-  const empB = document.getElementById('cut-emp-bubble');
-  if (!root) { onDone(); return; }
+  const feed = document.getElementById('cut-feed');
+  if (!root || !feed) { onDone(); return; }
+  const audio = window.__game ? window.__game.audio : null;
 
   cutsceneActive = true;
   root.classList.remove('hidden');
   document.getElementById('overlay-title').classList.add('hidden');
   document.getElementById('hud').classList.add('hidden');
   document.getElementById('touch').classList.add('hidden');
-  heroB.classList.remove('show');
-  empB.classList.remove('show');
+  feed.innerHTML = '';
 
   let index = -1;
-  let timer = null;
-  let full = '';
   let finished = false;
+  let typingTimer = null;
+  let nextTimer = null;
+  let activeText = null;
+  let fullText = '';
+  let charIdx = 0;
 
-  const stopTyping = () => {
-    if (timer) clearInterval(timer);
-    timer = null;
+  const clearTimers = () => {
+    if (typingTimer) clearInterval(typingTimer);
+    typingTimer = null;
+    if (nextTimer) clearTimeout(nextTimer);
+    nextTimer = null;
   };
 
   const finish = () => {
     if (finished) return;
     finished = true;
-    stopTyping();
+    clearTimers();
     root.classList.add('hidden');
     document.removeEventListener('keydown', onKey);
     root.onclick = null;
@@ -89,32 +93,60 @@ function playCutscene(onDone) {
     onDone();
   };
 
+  const completeTyping = () => {
+    if (!typingTimer) return false;
+    clearInterval(typingTimer);
+    typingTimer = null;
+    if (activeText) activeText.textContent = fullText;
+    return true;
+  };
+
+  const afterLine = () => {
+    if (nextTimer) clearTimeout(nextTimer);
+    nextTimer = setTimeout(next, 800);
+  };
+
+  const speak = (line) => {
+    for (const el of feed.children) el.style.opacity = '0.45';
+
+    const el = document.createElement('div');
+    el.className = 'cut-msg cut-msg-' + line.who;
+    const who = document.createElement('span');
+    who.className = 'cut-who';
+    who.textContent = line.who === 'emp' ? 'ИМПЕРАТОР' : 'ЗАЯЦ';
+    const text = document.createElement('span');
+    text.className = 'cut-text';
+    el.appendChild(who);
+    el.appendChild(text);
+    feed.appendChild(el);
+    while (feed.children.length > 6) feed.removeChild(feed.firstChild);
+
+    activeText = text;
+    fullText = line.text;
+    charIdx = 0;
+    typingTimer = setInterval(() => {
+      charIdx++;
+      text.textContent = fullText.slice(0, charIdx);
+      if (audio && charIdx % 2 === 0) audio.sfx('type');
+      if (charIdx >= fullText.length) {
+        clearInterval(typingTimer);
+        typingTimer = null;
+        afterLine();
+      }
+    }, 26);
+  };
+
   const next = () => {
     if (finished) return;
-    if (timer) {
-      stopTyping();
-      (CUTSCENE_LINES[index].who === 'emp' ? empB : heroB).textContent = full;
-      return;
-    }
+    if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; }
+    if (completeTyping()) { afterLine(); return; }
     index++;
     if (index >= CUTSCENE_LINES.length) { finish(); return; }
-    const line = CUTSCENE_LINES[index];
-    const bubble = line.who === 'emp' ? empB : heroB;
-    const other = line.who === 'emp' ? heroB : empB;
-    other.classList.remove('show');
-    bubble.classList.add('show');
-    bubble.textContent = '';
-    full = line.text;
-    let k = 0;
-    timer = setInterval(() => {
-      k++;
-      bubble.textContent = full.slice(0, k);
-      if (k >= full.length) stopTyping();
-    }, 24);
+    speak(CUTSCENE_LINES[index]);
   };
 
   const onKey = (e) => {
-    if (e.code === 'Escape') { finish(); }
+    if (e.code === 'Escape') finish();
     else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); next(); }
   };
 
