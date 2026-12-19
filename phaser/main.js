@@ -37,6 +37,96 @@ let app = null;
 window.__errors = window.__errors || [];
 window.addEventListener('error', (e) => window.__errors.push(String(e.message)));
 
+
+// ---------------------------------------------------------------- кат-сцена
+
+const CUTSCENE_LINES = [
+  { who: 'emp', text: 'Связь установлена. Ты меня слышишь, заяц?' },
+  { who: 'hero', text: 'Слышу, ваше величество. Что случилось?' },
+  { who: 'emp', text: 'Планета пала. Твари захватили промзону и уже у стен столицы.' },
+  { who: 'emp', text: 'Их главарь — Страж. Он держит последний сектор. Сними его — и у нас будет шанс.' },
+  { who: 'hero', text: 'Значит, мне нужно пробиться через весь сектор.' },
+  { who: 'emp', text: 'Да. И помни: свиньи-смертники взрываются. Не подпускай их близко.' },
+  { who: 'emp', text: 'Вперёд, заяц. Планета верит в тебя.' },
+  { who: 'hero', text: 'Принято. Начинаю.' },
+];
+
+let cutsceneActive = false;
+
+function playCutscene(onDone) {
+  const root = document.getElementById('cutscene');
+  const heroB = document.getElementById('cut-hero-bubble');
+  const empB = document.getElementById('cut-emp-bubble');
+  if (!root) { onDone(); return; }
+
+  cutsceneActive = true;
+  root.classList.remove('hidden');
+  document.getElementById('overlay-title').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch').classList.add('hidden');
+  heroB.classList.remove('show');
+  empB.classList.remove('show');
+
+  let index = -1;
+  let timer = null;
+  let full = '';
+  let finished = false;
+
+  const stopTyping = () => {
+    if (timer) clearInterval(timer);
+    timer = null;
+  };
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    stopTyping();
+    root.classList.add('hidden');
+    document.removeEventListener('keydown', onKey);
+    root.onclick = null;
+    document.getElementById('cut-skip').onclick = null;
+    cutsceneActive = false;
+    onDone();
+  };
+
+  const next = () => {
+    if (finished) return;
+    if (timer) {
+      stopTyping();
+      (CUTSCENE_LINES[index].who === 'emp' ? empB : heroB).textContent = full;
+      return;
+    }
+    index++;
+    if (index >= CUTSCENE_LINES.length) { finish(); return; }
+    const line = CUTSCENE_LINES[index];
+    const bubble = line.who === 'emp' ? empB : heroB;
+    const other = line.who === 'emp' ? heroB : empB;
+    other.classList.remove('show');
+    bubble.classList.add('show');
+    bubble.textContent = '';
+    full = line.text;
+    let k = 0;
+    timer = setInterval(() => {
+      k++;
+      bubble.textContent = full.slice(0, k);
+      if (k >= full.length) stopTyping();
+    }, 24);
+  };
+
+  const onKey = (e) => {
+    if (e.code === 'Escape') { finish(); }
+    else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); next(); }
+  };
+
+  document.addEventListener('keydown', onKey);
+  root.onclick = () => next();
+  document.getElementById('cut-skip').onclick = (e) => {
+    e.stopPropagation();
+    finish();
+  };
+  next();
+}
+
 const asset = (name) => (window.__ASSETS__ && window.__ASSETS__[name]) || `assets/${name}.png`;
 
 class PlayScene extends Phaser.Scene {
@@ -243,9 +333,11 @@ class PlayScene extends Phaser.Scene {
 
     input.onGesture = () => audio.ensure();
     input.onPause = () => game.togglePause();
-    input.onConfirm = () => game.onConfirm();
+    input.onConfirm = () => {
+      if (!cutsceneActive) game.onConfirm();
+    };
     input.onAnyKey = () => {
-      if (game.state === 'title') game.start();
+      if (game.state === 'title' && !cutsceneActive) game.start();
     };
     input.onMute = () => {
       const muted = audio.toggleMute();
@@ -256,6 +348,10 @@ class PlayScene extends Phaser.Scene {
 
     const startGame = () => {
       audio.ensure();
+      if (game.state === 'title' && !cutsceneActive) {
+        playCutscene(() => game.start());
+        return;
+      }
       game.start();
     };
 
@@ -336,6 +432,8 @@ class PlayScene extends Phaser.Scene {
       game.snapCamera();
       game.startBoss();
     }
+
+    if (params.get('cut') === '1') playCutscene(() => game.start());
 
     if (params.has('sim')) {
       const seconds = Math.max(0, Math.min(60, Number(params.get('sim')) || 0));
